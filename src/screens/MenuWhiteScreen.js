@@ -6,43 +6,36 @@ import {
   StyleSheet,
   SafeAreaView,
   Image,
+  ScrollView,
 } from 'react-native';
-import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import HomeScreen from './HomeScreen';
 
-export default function MenuWhiteScreen({ onClose, onSignOut }) {
+export default function MenuWhiteScreen({ onClose, onSelect, displayName }) {
   // Danh sách các mục trong Menu
   const menuItems = [
     { id: 'profile', label: 'My Profile', icon: 'person-outline' },
-    { id: 'massage', label: 'Massage', icon: 'chatbubble-ellipses-outline', badge: '3' },
-    { id: 'calender', label: 'Calender', icon: 'calendar-outline' },
+    { id: 'messages', label: 'Messages', icon: 'chatbubble-ellipses-outline' },
+    { id: 'calendar', label: 'Calendar', icon: 'calendar-outline' },
     { id: 'bookmark', label: 'Bookmark', icon: 'bookmark-outline' },
     { id: 'contact', label: 'Contact Us', icon: 'mail-outline' },
     { id: 'settings', label: 'Settings', icon: 'settings-outline' },
-    { id: 'help', label: 'Helps & FAQs', icon: 'help-circle-outline' },
+    { id: 'help', label: 'Help & FAQs', icon: 'help-circle-outline' },
     { id: 'signout', label: 'Sign Out', icon: 'exit-outline' },
   ];
-
-  const handlePressItem = (item) => {
-    if (item.id === 'signout') {
-      onSignOut?.();
-    } else {
-      alert(`Bạn chọn: ${item.label}`);
-    }
-  };
 
   return (
     <SafeAreaView style={styles.container}>
       {/* 1. CỘT BÊN TRÁI: MENU TRẮNG (MENU WHITE) */}
-      <View style={styles.leftMenu}>
+      <ScrollView style={styles.leftMenu} contentContainerStyle={styles.leftMenuContent}>
         {/* Avatar và tên người dùng */}
-        <View style={styles.profileBox}>
+        <TouchableOpacity style={styles.profileBox} accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => onSelect('profile')}>
           <Image
             source={require('../assets/image/ashfak.png')}
             style={styles.avatar}
           />
-          <Text style={styles.userName}>Ashfak Sayem</Text>
-        </View>
+          <Text style={styles.userName} numberOfLines={2}>{displayName || 'My Profile'}</Text>
+        </TouchableOpacity>
 
         {/* Danh sách các mục Menu */}
         <View style={styles.menuList}>
@@ -50,16 +43,12 @@ export default function MenuWhiteScreen({ onClose, onSignOut }) {
             <TouchableOpacity
               key={item.id}
               style={styles.menuItem}
-              onPress={() => handlePressItem(item)}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              onPress={() => onSelect(item.id)}
             >
               <View style={styles.iconBox}>
                 <Ionicons name={item.icon} size={22} color="#747688" />
-                {/* Badge số 3 màu cam ở mục Massage */}
-                {item.badge && (
-                  <View style={styles.orangeBadge}>
-                    <Text style={styles.badgeText}>{item.badge}</Text>
-                  </View>
-                )}
               </View>
               <Text style={styles.menuLabel}>{item.label}</Text>
             </TouchableOpacity>
@@ -69,22 +58,25 @@ export default function MenuWhiteScreen({ onClose, onSignOut }) {
         {/* Nút Upgrade Pro */}
         <TouchableOpacity
           style={styles.upgradeBtn}
-          onPress={() => alert('Nâng cấp tài khoản Pro!')}
+          accessibilityRole="button"
+          accessibilityLabel="Upgrade Pro"
+          onPress={() => onSelect('upgrade')}
         >
           <MaterialCommunityIcons name="crown" size={20} color="#00CCD6" style={{ marginRight: 8 }} />
           <Text style={styles.upgradeText}>Upgrade Pro</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
 
       {/* 2. CỘT BÊN PHẢI: MÀN HÌNH HOME THU NHỎ (Bấm vào để quay lại màn Home) */}
       <TouchableOpacity
         style={styles.rightPreview}
         activeOpacity={0.9}
+        accessibilityRole="button"
+        accessibilityLabel="Close menu"
         onPress={onClose}
       >
-        <View style={styles.scaledHome}>
-          {/* Tái sử dụng màn hình Home hiển thị góc phải */}
-          <HomeScreen onOpenMenu={onClose} />
+        <View style={styles.scaledHome} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <HomeScreen />
         </View>
       </TouchableOpacity>
     </SafeAreaView>
@@ -96,14 +88,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
+    overflow: 'hidden',
   },
   // Menu bên trái
   leftMenu: {
-    width: '65%',
+    flexGrow: 0,
+    width: '60%',
+  },
+  leftMenuContent: {
+    flexGrow: 1,
     paddingLeft: 24,
+    paddingRight: 12,
     paddingTop: 20,
     paddingBottom: 24,
     justifyContent: 'space-between',
+    gap: 16,
   },
   profileBox: {
     marginBottom: 16,
@@ -133,22 +132,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
   },
-  orangeBadge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    backgroundColor: '#FA6A55',
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  badgeText: {
-    color: '#FFFFFF',
-    fontSize: 9,
-    fontWeight: 'bold',
-  },
   menuLabel: {
     fontSize: 15,
     color: '#120D26',
@@ -174,7 +157,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 30,
     bottom: 30,
-    right: -130,
+    left: '60%',
     width: '75%',
     borderRadius: 26,
     overflow: 'hidden',
@@ -186,6 +169,5 @@ const styles = StyleSheet.create({
   },
   scaledHome: {
     flex: 1,
-    pointerEvents: 'none', // Để khi bấm vào bất kỳ đâu trên phần này đều kích hoạt đóng menu
   },
 });

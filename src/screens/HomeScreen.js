@@ -11,9 +11,14 @@ import {
   StatusBar,
 } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
+import { upcomingEvents } from '../events';
 
-export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
-  const [activeCategory, setActiveCategory] = useState('Sports');
+export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress, onEventsPress, onProfilePress }) {
+  const [activeCategory, setActiveCategory] = useState(null);
+  const [bandEvent, joMaloneEvent] = upcomingEvents;
+  const visibleEvents = activeCategory
+    ? upcomingEvents.filter((event) => event.category === activeCategory)
+    : upcomingEvents;
 
   // Danh sách các danh mục sự kiện
   const categories = [
@@ -32,7 +37,7 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
           {/* Hàng trên cùng: Nút 3 gạch (Mở menu), Địa chỉ, Chuông thông báo */}
           <View style={styles.topRow}>
             {/* Nút 3 gạch mở Menu White */}
-            <TouchableOpacity onPress={onOpenMenu} style={styles.menuBtn}>
+            <TouchableOpacity onPress={onOpenMenu} style={styles.menuBtn} accessibilityRole="button" accessibilityLabel="Open menu">
               <Feather name="menu" size={24} color="#FFFFFF" />
             </TouchableOpacity>
 
@@ -77,8 +82,15 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
             {categories.map((cat) => (
               <TouchableOpacity
                 key={cat.id}
-                onPress={() => setActiveCategory(cat.id)}
-                style={[styles.categoryChip, { backgroundColor: cat.color }]}
+                accessibilityRole="button"
+                accessibilityLabel={cat.label}
+                accessibilityState={{ selected: activeCategory === cat.id }}
+                onPress={() => setActiveCategory((current) => current === cat.id ? null : cat.id)}
+                style={[
+                  styles.categoryChip,
+                  { backgroundColor: cat.color },
+                  activeCategory === cat.id && styles.selectedCategory,
+                ]}
               >
                 <Ionicons name={cat.icon} size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
                 <Text style={styles.categoryText}>{cat.label}</Text>
@@ -93,21 +105,26 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
         {/* Mục Upcoming Events */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Upcoming Events</Text>
-          <TouchableOpacity onPress={onEventPress}>
+          <TouchableOpacity onPress={onEventsPress}>
             <Text style={styles.seeAllText}>See All ▸</Text>
           </TouchableOpacity>
         </View>
 
         {/* Danh sách thẻ sự kiện lướt ngang */}
+        {visibleEvents.length === 0 ? (
+          <Text accessibilityLiveRegion="polite" style={styles.emptyEvents}>
+            No upcoming events in {activeCategory}.
+          </Text>
+        ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20 }}>
           {/* Thẻ sự kiện 1 - Bấm vào mở Event Details */}
-          <TouchableOpacity
+          {visibleEvents.includes(bandEvent) && <TouchableOpacity
             style={styles.eventCard}
             activeOpacity={0.9}
-            onPress={onEventPress}
+            onPress={() => onEventPress?.(bandEvent)}
           >
             <View style={styles.cardImageBox}>
-              <Image source={require('../assets/image/home-2.png')} style={styles.cardImage} resizeMode="cover" />
+              <Image source={bandEvent.image} style={styles.cardImage} resizeMode="cover" />
               {/* Badge ngày 10 JUNE */}
               <View style={styles.dateBadge}>
                 <Text style={styles.dateDay}>10</Text>
@@ -119,7 +136,7 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
               </View>
             </View>
 
-            <Text style={styles.eventTitle} numberOfLines={1}>International Band Mu...</Text>
+            <Text style={styles.eventTitle} numberOfLines={1}>{bandEvent.title}</Text>
 
             {/* Avatar người tham gia */}
             <View style={styles.goingRow}>
@@ -134,18 +151,18 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
             {/* Địa chỉ */}
             <View style={styles.locationRow}>
               <Ionicons name="location-sharp" size={14} color="#747688" />
-              <Text style={styles.locationText} numberOfLines={1}>36 Guild Street London, UK</Text>
+              <Text style={styles.locationText} numberOfLines={1}>{bandEvent.location}</Text>
             </View>
-          </TouchableOpacity>
+          </TouchableOpacity>}
 
           {/* Thẻ sự kiện 2 */}
-          <TouchableOpacity
+          {visibleEvents.includes(joMaloneEvent) && <TouchableOpacity
             style={styles.eventCard}
             activeOpacity={0.9}
-            onPress={onEventPress}
+            onPress={() => onEventPress?.(joMaloneEvent)}
           >
             <View style={styles.cardImageBox}>
-              <Image source={require('../assets/image/event-card-2.png')} style={styles.cardImage} resizeMode="cover" />
+              <Image source={joMaloneEvent.image} style={styles.cardImage} resizeMode="cover" />
               <View style={styles.dateBadge}>
                 <Text style={styles.dateDay}>10</Text>
                 <Text style={styles.dateMonth}>JUNE</Text>
@@ -155,7 +172,7 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
               </View>
             </View>
 
-            <Text style={styles.eventTitle} numberOfLines={1}>Jo Malone London's Mo...</Text>
+            <Text style={styles.eventTitle} numberOfLines={1}>{joMaloneEvent.title}</Text>
 
             <View style={styles.goingRow}>
               <View style={{ flexDirection: 'row' }}>
@@ -167,10 +184,11 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
 
             <View style={styles.locationRow}>
               <Ionicons name="location-sharp" size={14} color="#747688" />
-              <Text style={styles.locationText} numberOfLines={1}>Radius Gallery, Santa Cruz</Text>
+              <Text style={styles.locationText} numberOfLines={1}>{joMaloneEvent.location}</Text>
             </View>
-          </TouchableOpacity>
+          </TouchableOpacity>}
         </ScrollView>
+        )}
 
         {/* Banner mời bạn bè (Invite your friends) */}
         <View style={styles.inviteBanner}>
@@ -198,10 +216,10 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
           <Text style={[styles.tabLabel, { color: '#5669FF', fontWeight: 'bold' }]}>Explore</Text>
         </View>
 
-        <View style={styles.tabItem}>
+        <TouchableOpacity style={styles.tabItem} accessibilityRole="button" accessibilityLabel="Events" onPress={onEventsPress} activeOpacity={0.7}>
           <Ionicons name="calendar-outline" size={21} color="#747688" />
           <Text style={styles.tabLabel}>Events</Text>
-        </View>
+        </TouchableOpacity>
 
         {/* Nút cộng tròn màu xanh tím ở giữa */}
         <View style={styles.fabItem}>
@@ -215,16 +233,25 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress }) {
           <Text style={styles.tabLabel}>Map</Text>
         </TouchableOpacity>
 
-        <View style={styles.tabItem}>
+        <TouchableOpacity style={styles.tabItem} accessibilityRole="button" accessibilityLabel="Profile" onPress={onProfilePress} activeOpacity={0.7}>
           <Ionicons name="person-outline" size={21} color="#747688" />
           <Text style={styles.tabLabel}>Profile</Text>
-        </View>
+        </TouchableOpacity>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  selectedCategory: {
+    borderColor: '#FFFFFF',
+    borderWidth: 2,
+  },
+  emptyEvents: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    color: '#747688',
+  },
   container: {
     flex: 1,
     backgroundColor: '#F8F9FE',

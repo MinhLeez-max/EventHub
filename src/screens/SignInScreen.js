@@ -66,7 +66,7 @@ export default function SignInScreen({
     }
 
     // Đăng nhập thành công -> tiếp tục đến màn hình Verification
-    onLoginSuccess?.();
+    onLoginSuccess?.(inputEmail);
   };
 
   return (

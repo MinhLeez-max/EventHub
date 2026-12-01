@@ -12,11 +12,54 @@ import HomeScreen from './src/screens/HomeScreen';
 import MenuWhiteScreen from './src/screens/MenuWhiteScreen';
 import EventDetailsScreen from './src/screens/EventDetailsScreen';
 import MapViewScreen from './src/screens/MapViewScreen';
+import EventsScreen from './src/screens/EventsScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
+import MenuInfoScreen from './src/screens/MenuInfoScreen';
+import { upcomingEvents } from './src/events';
 
 export default function App() {
   // Luôn khởi đầu từ màn hình Splash theo đúng trình tự từ đầu đến cuối
   const [currentScreen, setCurrentScreen] = useState('splash');
   const [registeredUser, setRegisteredUser] = useState(null);
+  const [profileEmail, setProfileEmail] = useState('');
+  const [eventDetails, setEventDetails] = useState(null);
+  const [profileBackScreen, setProfileBackScreen] = useState('home');
+  const [menuPage, setMenuPage] = useState(null);
+  const [bookmarkedIds, setBookmarkedIds] = useState([]);
+  const profileName = registeredUser?.email === profileEmail ? registeredUser?.fullName : undefined;
+
+  const openEvent = (event = upcomingEvents[0], backScreen) => {
+    setEventDetails({ event, backScreen });
+    setCurrentScreen('eventDetails');
+  };
+
+  const openProfile = (backScreen) => {
+    setProfileBackScreen(backScreen);
+    setCurrentScreen('profile');
+  };
+
+  const signOut = () => {
+    setProfileEmail('');
+    setBookmarkedIds([]);
+    setCurrentScreen('signin');
+  };
+
+  const selectMenuItem = (item) => {
+    if (item === 'signout') {
+      signOut();
+    } else if (item === 'profile') {
+      openProfile('menuWhite');
+    } else {
+      setMenuPage(item);
+      setCurrentScreen('menuPage');
+    }
+  };
+
+  const toggleBookmark = (eventId) => {
+    setBookmarkedIds((current) => current.includes(eventId)
+      ? current.filter((id) => id !== eventId)
+      : [...current, eventId]);
+  };
 
   return (
     <View style={styles.container}>
@@ -55,7 +98,10 @@ export default function App() {
           registeredUser={registeredUser}
           onBack={() => setCurrentScreen('onboarding3')}
           onSignUp={() => setCurrentScreen('signup')}
-          onLoginSuccess={() => setCurrentScreen('verification')}
+          onLoginSuccess={(email) => {
+            setProfileEmail(email);
+            setCurrentScreen('verification');
+          }}
           onForgotPassword={() => setCurrentScreen('resetPassword')}
         />
       )}
@@ -90,6 +136,7 @@ export default function App() {
         <ResetPasswordScreen
           onBack={() => setCurrentScreen('signin')}
           onSendSuccess={(email) => {
+            setProfileEmail(email);
             alert(`Mã xác nhận đặt lại mật khẩu đã được gửi tới ${email}!`);
             setCurrentScreen('verification');
           }}
@@ -100,7 +147,9 @@ export default function App() {
       {currentScreen === 'home' && (
         <HomeScreen
           onOpenMenu={() => setCurrentScreen('menuWhite')}
-          onEventPress={() => setCurrentScreen('eventDetails')}
+          onEventPress={(event) => openEvent(event, 'home')}
+          onEventsPress={() => setCurrentScreen('events')}
+          onProfilePress={() => openProfile('home')}
           onMapPress={() => setCurrentScreen('mapView')}
         />
       )}
@@ -109,14 +158,18 @@ export default function App() {
       {currentScreen === 'menuWhite' && (
         <MenuWhiteScreen
           onClose={() => setCurrentScreen('home')}
-          onSignOut={() => setCurrentScreen('signin')}
+          onSelect={selectMenuItem}
+          displayName={profileName || profileEmail}
         />
       )}
 
       {/* 11. Màn hình Event Details (Chi tiết sự kiện) */}
-      {currentScreen === 'eventDetails' && (
+      {currentScreen === 'eventDetails' && eventDetails && (
         <EventDetailsScreen
-          onBack={() => setCurrentScreen('home')}
+          event={eventDetails.event}
+          onBack={() => setCurrentScreen(eventDetails.backScreen)}
+          isBookmarked={bookmarkedIds.includes(eventDetails.event.id)}
+          onToggleBookmark={() => toggleBookmark(eventDetails.event.id)}
         />
       )}
 
@@ -124,7 +177,41 @@ export default function App() {
       {currentScreen === 'mapView' && (
         <MapViewScreen
           onBack={() => setCurrentScreen('home')}
-          onEventPress={() => setCurrentScreen('eventDetails')}
+          onEventPress={() => openEvent(undefined, 'mapView')}
+        />
+      )}
+
+      {currentScreen === 'events' && (
+        <EventsScreen
+          onBack={() => setCurrentScreen('home')}
+          onEventPress={(event) => openEvent(event, 'events')}
+        />
+      )}
+
+      {currentScreen === 'profile' && (
+        <ProfileScreen
+          email={profileEmail}
+          fullName={profileName}
+          onBack={() => setCurrentScreen(profileBackScreen)}
+          onSignOut={signOut}
+        />
+      )}
+
+      {currentScreen === 'menuPage' && (menuPage === 'calendar' || menuPage === 'bookmark') && (
+        <EventsScreen
+          title={menuPage === 'calendar' ? 'Calendar' : 'Bookmark'}
+          heading={menuPage === 'calendar' ? 'Event schedule' : 'Saved events'}
+          events={menuPage === 'calendar' ? upcomingEvents : upcomingEvents.filter((event) => bookmarkedIds.includes(event.id))}
+          onBack={() => setCurrentScreen('menuWhite')}
+          onEventPress={(event) => openEvent(event, 'menuPage')}
+        />
+      )}
+
+      {currentScreen === 'menuPage' && menuPage !== 'calendar' && menuPage !== 'bookmark' && (
+        <MenuInfoScreen
+          page={menuPage}
+          onBack={() => setCurrentScreen('menuWhite')}
+          onProfilePress={() => openProfile('menuPage')}
         />
       )}
     </View>

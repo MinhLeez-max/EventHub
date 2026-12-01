@@ -12,11 +12,35 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
+import { upcomingEvents } from '../events';
+import ScreenLayout from './ScreenLayout';
 
-export default function EventDetailsScreen({ onBack }) {
-  const [isBookmarked, setIsBookmarked] = useState(false);
+export default function EventDetailsScreen({ event = upcomingEvents[0], onBack, isBookmarked, onToggleBookmark }) {
   const [isFollowing, setIsFollowing] = useState(false);
   const [showFullText, setShowFullText] = useState(false);
+  const bookmarkButton = (
+    <TouchableOpacity
+      onPress={onToggleBookmark}
+      style={styles.bookmarkBtn}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Save bookmark'}
+    >
+      <Ionicons name={isBookmarked ? 'bookmark' : 'bookmark-outline'} size={20} color="#FFFFFF" />
+    </TouchableOpacity>
+  );
+
+  if (event.id !== upcomingEvents[0].id) {
+    return (
+      <ScreenLayout title="Event Details" onBack={onBack}>
+        <Image source={event.image} style={styles.previewImage} resizeMode="cover" />
+        <Text style={styles.eventTitle}>{event.title}</Text>
+        <Text style={styles.infoPrimary}>{event.date}</Text>
+        <Text style={styles.infoSecondary}>{event.location}</Text>
+        {bookmarkButton}
+      </ScreenLayout>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -39,17 +63,7 @@ export default function EventDetailsScreen({ onBack }) {
             <Text style={styles.topTitle}>Event Details</Text>
 
             {/* Nút Bookmark lưu sự kiện */}
-            <TouchableOpacity
-              onPress={() => setIsBookmarked(!isBookmarked)}
-              style={styles.bookmarkBtn}
-              activeOpacity={0.7}
-            >
-              <Ionicons
-                name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
-                size={20}
-                color="#FFFFFF"
-              />
-            </TouchableOpacity>
+            {bookmarkButton}
           </SafeAreaView>
         </ImageBackground>
 
@@ -179,6 +193,7 @@ export default function EventDetailsScreen({ onBack }) {
 }
 
 const styles = StyleSheet.create({
+  previewImage: { width: '100%', height: 220, borderRadius: 16 },
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
